@@ -163,3 +163,35 @@ jobs:
           labels: ${{ steps.meta-frontend.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # =========================================================================
+  # STAGE 3: CONTINUOUS DEPLOYMENT TO KUBERNETES (Rolling Update)
+  # =========================================================================
+  deploy-k8s:
+    name: Deploy to Kubernetes (Zero-Downtime Rolling Update)
+    needs: [backend-pipeline, frontend-pipeline]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Apply & Rolling Update Kubernetes Deployments
+        shell: powershell
+        run: |
+          $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+          $tag = "sha-$shortSha"
+          Write-Host "Deploying image tag: $tag"
+          kubectl apply -f k8s/00-namespace.yaml
+          kubectl apply -f k8s/02-configmap.yaml
+          (Get-Content k8s/03-backend.yaml) -replace 'callmevin/seapedia-backend:latest', "callmevin/seapedia-backend:$tag" | kubectl apply -f -
+          (Get-Content k8s/04-frontend.yaml) -replace 'callmevin/seapedia-frontend:latest', "callmevin/seapedia-frontend:$tag" | kubectl apply -f -
+          kubectl apply -f k8s/05-hpa.yaml
+
+      - name: Verify Zero-Downtime Rollout Status
+        shell: powershell
+        run: |
+          kubectl rollout status deployment/seapedia-backend -n seapedia --timeout=180s
+          kubectl rollout status deployment/seapedia-frontend -n seapedia --timeout=180s
+          kubectl get pods -n seapedia -o wide

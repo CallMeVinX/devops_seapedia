@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: seapedia
+  labels:
+    app.kubernetes.io/name: seapedia
+    app.kubernetes.io/part-of: seapedia-system

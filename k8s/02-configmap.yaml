@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seapedia-config
+  namespace: seapedia
+data:
+  ENVIRONMENT: "production"
+  FRONTEND_URL: "http://localhost:3000"
+  EMAIL_FROM: "Seapedia <noreply@seapedia.my.id>"
+  SUPABASE_URL: "https://ziedlelaawqyoyoedzdg.supabase.co"
+  NEXT_PUBLIC_API_URL: "http://localhost:8000/api"
+  INTERNAL_API_URL: "http://seapedia-backend-container:8000/api"
