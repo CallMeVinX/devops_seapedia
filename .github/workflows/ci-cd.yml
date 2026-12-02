@@ -177,6 +177,31 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Pre-Deploy Kubernetes Health Check
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          Write-Host "1. Checking Kubernetes cluster & node status..."
+          kubectl get nodes
+          if ($LASTEXITCODE -ne 0) { throw "Kubernetes cluster is not reachable!" }
+
+          $notReady = kubectl get nodes --no-headers | Select-String -NotMatch "\bReady\b"
+          if ($notReady) { throw "Kubernetes node is not Ready!" }
+
+          Write-Host "2. Checking required namespace & secret..."
+          kubectl get secret seapedia-secrets -n seapedia
+          if ($LASTEXITCODE -ne 0) { throw "Secret seapedia-secrets not found in namespace seapedia!" }
+
+          Write-Host "3. Checking Metrics Server availability..."
+          kubectl get deployment metrics-server -n kube-system
+          if ($LASTEXITCODE -ne 0) { throw "Metrics Server not found in kube-system!" }
+
+          Write-Host "4. Validating Kubernetes manifests (server dry-run)..."
+          kubectl apply --dry-run=server -f k8s/02-configmap.yaml -f k8s/03-backend.yaml -f k8s/04-frontend.yaml -f k8s/05-hpa.yaml
+          if ($LASTEXITCODE -ne 0) { throw "Manifest validation failed!" }
+
+          Write-Host "Pre-deploy checks passed! Cluster is healthy."
+
       - name: Apply & Rolling Update Kubernetes Deployments
         shell: powershell
         run: |
