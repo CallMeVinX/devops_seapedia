@@ -36,7 +36,7 @@ kubectl get all -n seapedia
 ## 3. Deploy Monitoring (Prometheus & Grafana)
 Jalankan perintah berikut untuk memasang sistem monitoring:
 ```powershell
-kubectl apply -f k8s/monitoring/
+   kubectl apply -f k8s/monitoring/
 ```
 
 Cek status pod monitoring hingga `Running`:
